@@ -1,0 +1,152 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<section class="section-container">
+    <div class="section-header">
+        <h2>Data Cleaning Studio</h2>
+        <p>Preprocess and clean the FIFA World Cup 2026 Player Performance dataset. Select an action below to execute the cleaning operations.</p>
+    </div>
+</section>
+
+<div class="cleaning-grid">
+    <!-- 1. Remove Duplicates Card -->
+    <div class="card cleaning-card">
+        <div class="card-badge {% if stats.duplicate_count > 0 %}badge-danger{% else %}badge-success{% endif %}">
+            {{ stats.duplicate_count }} Duplicates
+        </div>
+        <h3>1. Remove Duplicate Records</h3>
+        <p>Duplicate records can skew statistics and lead to incorrect models. We will search for rows where player statistics are identical and keep only the first instance.</p>
+        
+        <div class="code-box">
+            <code>df.drop_duplicates(inplace=True)</code>
+        </div>
+        
+        <form action="{{ url_for('clean') }}" method="POST">
+            <input type="hidden" name="action" value="remove_duplicates">
+            <button type="submit" class="btn btn-primary" {% if stats.duplicate_count == 0 %}disabled{% endif %}>
+                Remove Duplicates
+            </button>
+        </form>
+    </div>
+
+    <!-- 2. Handle Missing Values Card -->
+    <div class="card cleaning-card">
+        <div class="card-badge {% if stats.total_nulls > 0 %}badge-danger{% else %}badge-success{% endif %}">
+            {{ stats.total_nulls }} Missing Values
+        </div>
+        <h3>2. Impute or Drop Missing Values</h3>
+        <p>Missing value imputation replaces empty cells with statistically calculated values (Mean, Median, or Mode), or drops the rows if they cannot be filled.</p>
+        
+        <div class="code-box">
+            <code>df[column] = df[column].fillna(df[column].mean())  # For numeric</code>
+        </div>
+
+        <form action="{{ url_for('clean') }}" method="POST" class="cleaning-form">
+            <input type="hidden" name="action" value="clean_missing">
+            
+            <div class="form-group">
+                <label for="column">Select Column to Clean:</label>
+                <select name="column" id="column" required>
+                    <option value="" disabled selected>-- Choose Column --</option>
+                    {% for col in key_columns %}
+                        {% if stats.null_counts[col] is defined and stats.null_counts[col] > 0 %}
+                            <option value="{{ col }}">{{ col }} ({{ stats.null_counts[col] }} nulls)</option>
+                        {% endif %}
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label for="strategy">Select Strategy:</label>
+                <select name="strategy" id="strategy" required>
+                    <option value="mean">Fill with Mean (Average) - Numeric Only</option>
+                    <option value="median">Fill with Median (Middle Value) - Numeric Only</option>
+                    <option value="mode">Fill with Mode (Most Frequent) - Categorical/Numeric</option>
+                    <option value="drop">Drop Rows with Missing Values</option>
+                </select>
+            </div>
+            
+            <button type="submit" class="btn btn-primary" {% if stats.total_nulls == 0 %}disabled{% endif %}>
+                Apply Imputation
+            </button>
+        </form>
+    </div>
+
+    <!-- 3. Handle Outliers Card -->
+    <div class="card cleaning-card">
+        <div class="card-badge {% if stats.total_outliers > 0 %}badge-danger{% else %}badge-success{% endif %}">
+            {{ stats.total_outliers }} Outliers
+        </div>
+        <h3>3. Filter Extreme Outliers</h3>
+        <p>Outliers are data points that lie far away from other observations. In our messy dataset, we injected erroneous values: ages of -5 and 135, and rating scores of 999.0.</p>
+        
+        <div class="code-box">
+            <code>df = df[(df['age'] >= 15) & (df['age'] <= 45)]</code>
+        </div>
+
+        <form action="{{ url_for('clean') }}" method="POST" class="cleaning-form">
+            <input type="hidden" name="action" value="clean_outliers">
+            
+            <div class="form-group">
+                <label for="outlier_column">Select Outlier Column:</label>
+                <select name="column" id="outlier_column" required>
+                    <option value="" disabled selected>-- Choose Column --</option>
+                    {% if stats.outlier_age_count > 0 %}
+                        <option value="age">Player Age ({{ stats.outlier_age_count }} outliers: e.g. -5, 135)</option>
+                    {% endif %}
+                    {% if stats.outlier_rating_count > 0 %}
+                        <option value="rating">Player Rating ({{ stats.outlier_rating_count }} outliers: e.g. 999.0)</option>
+                    {% endif %}
+                    {% if stats.outlier_mins_count > 0 %}
+                        <option value="minutes_played">Minutes Played ({{ stats.outlier_mins_count }} outliers: e.g. 99999)</option>
+                    {% endif %}
+                </select>
+            </div>
+            
+            <button type="submit" class="btn btn-primary" {% if stats.total_outliers == 0 %}disabled{% endif %}>
+                Clean Outliers
+            </button>
+        </form>
+    </div>
+
+    <!-- 4. Text Inconsistencies Card -->
+    <div class="card cleaning-card">
+        <div class="card-badge {% if stats.foot_is_messy or stats.pos_is_messy %}badge-danger{% else %}badge-success{% endif %}">
+            {% if stats.foot_is_messy or stats.pos_is_messy %}Messy{% else %}Clean{% endif %}
+        </div>
+        <h3>4. Standardize Categorical Formats</h3>
+        <p>Categorical data often has variations due to typos, case mismatches, or abbreviations. We will clean columns:
+            <br>• <strong>preferred_foot</strong>: Map <code>left</code>, <code>l</code>, <code>L</code> to <code>Left</code>.
+            <br>• <strong>position</strong>: Map <code>GK</code>, <code>gk</code>, <code>GOALKEEPER</code> to <code>Goalkeeper</code>.
+        </p>
+        
+        <div class="code-box">
+            <code>df['column'] = df['column'].map(standardization_dict)</code>
+        </div>
+        
+        <div class="inconsistent-preview">
+            <span class="preview-title">Current unique values in dataset:</span>
+            <p><strong>preferred_foot:</strong> {{ stats.foot_categories | join(', ') if stats.foot_categories else 'None' }}</p>
+            <p><strong>position:</strong> {{ stats.pos_categories | join(', ') if stats.pos_categories else 'None' }}</p>
+        </div>
+
+        <form action="{{ url_for('clean') }}" method="POST">
+            <input type="hidden" name="action" value="standardize_text">
+            <button type="submit" class="btn btn-primary" {% if not (stats.foot_is_messy or stats.pos_is_messy) %}disabled{% endif %}>
+                Standardize Categories
+            </button>
+        </form>
+    </div>
+</div>
+
+<section class="section-container card-footer-actions">
+    <div class="card card-clean-done">
+        <h3>Preprocessing Completed?</h3>
+        <p>Once you are happy with the cleaning steps, you can proceed to the Visualizations tab to see the distribution curves and correlation charts, or download your cleaned dataset below.</p>
+        <div class="btn-group">
+            <a href="{{ url_for('visualize') }}" class="btn btn-success">View Charts & Visualizations 📈</a>
+            <a href="{{ url_for('export_dataset') }}" class="btn btn-primary">Download Cleaned CSV 📥</a>
+        </div>
+    </div>
+</section>
+{% endblock %}

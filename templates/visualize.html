@@ -1,0 +1,155 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<section class="section-container">
+    <div class="section-header">
+        <h2>Data Visualizations & Storytelling</h2>
+        <p>Explore performance patterns, player metrics, and market valuations. Observe how charts change as you clean the dataset!</p>
+    </div>
+</section>
+
+<!-- Custom Plot Section -->
+<div class="card custom-plot-card">
+    <h3>🛠️ Create a Custom Plot</h3>
+    <p>Select variables from the dataset to build your own custom visualization. See how different metrics correlate!</p>
+    
+    <div class="custom-plot-container">
+        <!-- Form to post plot parameters -->
+        <form action="{{ url_for('visualize') }}" method="POST" class="plot-form">
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="x_var">X-Axis Variable:</label>
+                    <select name="x_var" id="x_var" required>
+                        <option value="" disabled selected>-- Select X --</option>
+                        <option value="age">Player Age (Numeric)</option>
+                        <option value="player_rating">Player Rating (Numeric)</option>
+                        <option value="market_value_eur">Market Value EUR (Numeric)</option>
+                        <option value="minutes_played">Minutes Played (Numeric)</option>
+                        <option value="goals">Goals (Numeric)</option>
+                        <option value="assists">Assists (Numeric)</option>
+                        <option value="position">Position (Categorical)</option>
+                        <option value="preferred_foot">Preferred Foot (Categorical)</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="y_var">Y-Axis Variable:</label>
+                    <select name="y_var" id="y_var" required>
+                        <option value="" disabled selected>-- Select Y --</option>
+                        <option value="market_value_eur">Market Value EUR (Numeric)</option>
+                        <option value="player_rating">Player Rating (Numeric)</option>
+                        <option value="minutes_played">Minutes Played (Numeric)</option>
+                        <option value="goals">Goals (Numeric)</option>
+                        <option value="assists">Assists (Numeric)</option>
+                        <option value="age">Player Age (Numeric)</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="plot_type">Plot Type:</label>
+                    <select name="plot_type" id="plot_type" required>
+                        <option value="scatter">Scatter Plot (Numeric vs Numeric)</option>
+                        <option value="box">Box Plot (Categorical vs Numeric)</option>
+                        <option value="bar">Bar Plot (Average of Y by X Group)</option>
+                        <option value="line">Line Plot (Mean Trend line)</option>
+                    </select>
+                </div>
+            </div>
+            
+            <button type="submit" class="btn btn-primary">Generate Plot 📊</button>
+        </form>
+
+        <!-- Display custom plot if generated -->
+        {% if custom_plot_url %}
+            <div class="custom-plot-result">
+                <h4>Generated Custom Visualization</h4>
+                <div class="plot-wrapper">
+                    <!-- Append timestamp to break browser cache and reload image -->
+                    <img src="{{ custom_plot_url }}?t={{ range(1, 99999) | random }}" alt="Custom Plot" class="plot-img">
+                </div>
+                {% if custom_code %}
+                    <div class="code-box">
+                        <strong>Python Code Used:</strong>
+                        <code>
+import seaborn as sns
+import matplotlib.pyplot as plt
+
+# Generate plot
+{{ custom_code }}
+plt.show()
+                        </code>
+                    </div>
+                {% endif %}
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Grid of Default Insights Plots -->
+<section class="section-container">
+    <h3>Standard Analysis Charts</h3>
+    <p class="subtitle">These standard diagnostic and insights charts update automatically as you perform data cleaning operations.</p>
+    
+    <div class="plots-grid">
+        <!-- Plot 1 -->
+        <div class="card plot-card">
+            <h4>Data Diagnostics: Missing Values</h4>
+            <p class="card-desc">Highlights key columns containing missing values. If this chart is empty, congratulations! You have successfully imputed the dataset.</p>
+            <div class="plot-wrapper">
+                <img src="{{ url_for('static', filename='plots/missing_data.png') }}?t={{ range(1, 99999) | random }}" alt="Missing Data Plot" class="plot-img">
+            </div>
+        </div>
+
+        <!-- Plot 2 -->
+        <div class="card plot-card">
+            <h4>Data Diagnostics: Player Age Distribution</h4>
+            <p class="card-desc">Shows the age distribution. Outlier values (like -5 and 135) will distort this graph, creating a huge range. Clean outliers to reveal the normal bell curve.</p>
+            <div class="plot-wrapper">
+                <img src="{{ url_for('static', filename='plots/age_distribution.png') }}?t={{ range(1, 99999) | random }}" alt="Age Distribution" class="plot-img">
+            </div>
+        </div>
+
+        <!-- Plot 3 -->
+        <div class="card plot-card">
+            <h4>Player Count by Position</h4>
+            <p class="card-desc">Displays the count of players in each role. Inconsistent formatting (e.g., GK vs Goalkeeper) creates duplicate category bars. Standardizing formats merges them cleanly.</p>
+            <div class="plot-wrapper">
+                <img src="{{ url_for('static', filename='plots/position_distribution.png') }}?t={{ range(1, 99999) | random }}" alt="Position Counts" class="plot-img">
+            </div>
+        </div>
+
+        <!-- Plot 4 -->
+        <div class="card plot-card">
+            <h4>Valuation Insights: Market Value vs Rating</h4>
+            <p class="card-desc">Examines whether players with higher overall ratings command higher market values in Euros. Colors indicate player position groups.</p>
+            <div class="plot-wrapper">
+                <img src="{{ url_for('static', filename='plots/value_vs_rating.png') }}?t={{ range(1, 99999) | random }}" alt="Value vs Rating" class="plot-img">
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Data Storytelling Section -->
+<section class="section-container">
+    <div class="card story-card">
+        <h3>📖 Storytelling: FIFA 2026 Scouting Insights</h3>
+        <div class="story-content">
+            <div class="story-point">
+                <h5>1. The Cost of Quality (Rating vs Valuation)</h5>
+                <p>By plotting <code>player_rating</code> against <code>market_value_eur</code>, we can observe an exponential curve. Players with ratings above 80 command disproportionately high prices. This highlights the high premium placed on elite talent in world football.</p>
+            </div>
+            <div class="story-point">
+                <h5>2. Outliers Distort Reality</h5>
+                <p>When analyzing raw datasets, outliers like age = 135 or rating = 999 shift the mean values significantly. For example, before cleaning, the average player rating is heavily skewed. Removing outliers is essential to uncover true patterns (such as a peak athletic age between 24 and 28).</p>
+            </div>
+            <div class="story-point">
+                <h5>3. Consistent Labels, Clear Insights</h5>
+                <p>Before text standardization, the position count graph showed duplicate columns (e.g., 'FW' and 'Forward'). Standardizing formats merges these categories, allowing us to see that Midfielders and Defenders make up the largest portion of squad sizes.</p>
+            </div>
+        </div>
+        <div class="story-actions">
+            <a href="{{ url_for('export_dataset') }}" class="btn btn-success">Download Cleaned Dataset (CSV) 📥</a>
+        </div>
+    </div>
+</section>
+{% endblock %}

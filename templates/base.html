@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FIFA 2026 Data Cleaning Studio</title>
+    <!-- Use Google Fonts (Outfit and Inter) for clean modern typography -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <header class="app-header">
+        <div class="header-container">
+            <h1 class="logo">FIFA 2026 <span>Data Studio</span></h1>
+            <nav class="nav-links">
+                <a href="{{ url_for('index') }}" class="nav-link {% if request.path == '/' %}active{% endif %}">📊 Dashboard</a>
+                <a href="{{ url_for('clean') }}" class="nav-link {% if request.path == '/clean' %}active{% endif %}">🧹 Clean Data</a>
+                <a href="{{ url_for('visualize') }}" class="nav-link {% if request.path == '/visualize' %}active{% endif %}">📈 Visualizations</a>
+            </nav>
+            <div class="header-actions">
+                <a href="{{ url_for('reset') }}" class="btn btn-danger-outline">🔄 Reset Dataset</a>
+            </div>
+        </div>
+    </header>
+
+    <main class="main-content">
+        <div class="content-container">
+            <!-- Flash Message System for clean feedback alerts -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="flash-messages">
+                        {% for category, message in messages %}
+                            <div class="flash-alert alert-{{ category }}">
+                                {{ message }}
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            {% block content %}{% endblock %}
+        </div>
+    </main>
+
+    <footer class="app-footer">
+        <div class="footer-container">
+            <p>FIFA World Cup 2026 Player Performance Data Cleaning & Storytelling Project</p>
+            <p class="footer-sub">Designed for Beginners • Powered by Flask & Pandas</p>
+        </div>
+    </footer>
+</body>
+</html>

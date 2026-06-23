@@ -1,0 +1,120 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<section class="dashboard-hero">
+    <div class="hero-text">
+        <h2>Dataset Status Dashboard</h2>
+        <p>Analyze and track the quality of the FIFA World Cup 2026 Player Performance dataset. Clean this dataset step-by-step to improve its Data Health Score!</p>
+    </div>
+</section>
+
+<!-- Stats Grid -->
+<div class="stats-grid">
+    <!-- Health Score Card -->
+    <div class="card card-health">
+        <h3>Data Health Score</h3>
+        <div class="health-display">
+            <span class="health-num {% if stats.health_score > 80 %}score-high{% elif stats.health_score > 50 %}score-mid{% else %}score-low{% endif %}">
+                {{ stats.health_score }}%
+            </span>
+        </div>
+        <p class="card-desc">Calculated based on the presence of duplicates, missing values, and outlier records.</p>
+    </div>
+
+    <!-- Details Card -->
+    <div class="card">
+        <h3>Dataset Dimensions</h3>
+        <div class="metric-group">
+            <div class="metric-item">
+                <span class="metric-value">{{ stats.total_rows }}</span>
+                <span class="metric-label">Total Rows</span>
+            </div>
+            <div class="metric-item">
+                <span class="metric-value">{{ stats.total_columns }}</span>
+                <span class="metric-label">Total Columns</span>
+            </div>
+        </div>
+        <div class="action-footer">
+            <a href="{{ url_for('clean') }}" class="btn btn-primary btn-sm">Go Clean Data 🧹</a>
+        </div>
+    </div>
+
+    <!-- Quality Issues Card -->
+    <div class="card">
+        <h3>Identified Issues</h3>
+        <ul class="issues-list">
+            <li>
+                <span class="issue-name">Duplicate Rows</span>
+                <span class="issue-badge {% if stats.duplicate_count > 0 %}badge-danger{% else %}badge-success{% endif %}">
+                    {{ stats.duplicate_count }}
+                </span>
+            </li>
+            <li>
+                <span class="issue-name">Missing values (in key columns)</span>
+                <span class="issue-badge {% if stats.total_nulls > 0 %}badge-danger{% else %}badge-success{% endif %}">
+                    {{ stats.total_nulls }}
+                </span>
+            </li>
+            <li>
+                <span class="issue-name">Outlier Records (Age, Rating, Minutes)</span>
+                <span class="issue-badge {% if stats.total_outliers > 0 %}badge-danger{% else %}badge-success{% endif %}">
+                    {{ stats.total_outliers }}
+                </span>
+            </li>
+            <li>
+                <span class="issue-name">Preferred Foot Inconsistencies</span>
+                <span class="issue-badge {% if stats.foot_is_messy %}badge-danger{% else %}badge-success{% endif %}">
+                    {% if stats.foot_is_messy %}Messy ({{ stats.foot_categories | length }} values){% else %}Clean (Left/Right only){% endif %}
+                </span>
+            </li>
+            <li>
+                <span class="issue-name">Position Inconsistencies</span>
+                <span class="issue-badge {% if stats.pos_is_messy %}badge-danger{% else %}badge-success{% endif %}">
+                    {% if stats.pos_is_messy %}Messy ({{ stats.pos_categories | length }} values){% else %}Clean (4 positions){% endif %}
+                </span>
+            </li>
+        </ul>
+    </div>
+</div>
+
+<!-- Dataset Table Preview -->
+<section class="section-container">
+    <div class="section-header">
+        <h3>Dataset Preview (First 15 Rows)</h3>
+        <span class="subtitle">Displaying a subset of key player columns. Cells showing <span class="highlight-nan">NaN</span> represent missing values.</span>
+    </div>
+    
+    <div class="table-wrapper">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    {% for col in columns %}
+                        <th>{{ col }}</th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in preview_data %}
+                    <tr>
+                        {% for col in columns %}
+                            {% set val = row[col] %}
+                            <td class="
+                                {% if val == 'NaN' %}cell-nan{% endif %}
+                                {% if col == 'age' and (val != 'NaN' and (val | int < 15 or val | int > 45)) %}cell-outlier{% endif %}
+                                {% if col == 'player_rating' and (val != 'NaN' and val | float > 100) %}cell-outlier{% endif %}
+                                {% if col == 'minutes_played' and (val != 'NaN' and val | int > 1000) %}cell-outlier{% endif %}
+                            ">
+                                {% if val == 'NaN' %}
+                                    <span class="badge-nan">NaN</span>
+                                {% else %}
+                                    {{ val }}
+                                {% endif %}
+                            </td>
+                        {% endfor %}
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}
